@@ -240,7 +240,7 @@ go > /dev/null
 	
 go_present=$?
 
-if [ $go_present = 0 ]; then
+if [ $go_present = 2 ]; then
 	echo "$S go exists :) \n"
 else
 	echo "$I Installing go... \n"
@@ -254,7 +254,7 @@ else
 	
 	go_install_success=$?
 	
-	if [ $go_install_success = 0 ]; then
+	if [ $go_install_success = 2 ]; then
 		echo "$S go installed... \n"
 	else
 		echo "$F Failed to install go :(, exiting install script as it blocks other deps"
