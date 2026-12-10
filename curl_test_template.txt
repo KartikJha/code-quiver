@@ -1,0 +1,26 @@
+# cURL Test Template for zecdata.com Apply API
+#
+# WARNING: This file contains placeholder values. Replace <PLACEHOLDERS> with your own
+# values before running. Do NOT commit real tokens, PII, or reCAPTCHA responses to
+# version control.
+#
+# Source: Original cURL shared by user for testing salary validation boundary.
+# Sanitized: Authorization token, PII, and g-recaptcha-response replaced with placeholders.
+
+curl 'https://one.zecdata.com/api/v1/public/apply' \
+  -X POST \
+  -H 'User-Agent: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:157.0) Gecko/20100101 Firefox/157.0' \
+  -H 'Accept: application/json, text/plain, */*' \
+  -H 'Accept-Language: en-US,en;q=0.9' \
+  -H 'Accept-Encoding: gzip, deflate, br, zstd' \
+  -H 'Authorization: Token <YOUR_AUTH_TOKEN>' \
+  -H 'Content-Type: multipart/form-data; boundary=----geckoformboundary168b9f87197d94ec9f1381996e57252c' \
+  -H 'Origin: https://zecdata.com' \
+  -H 'Connection: keep-alive' \
+  -H 'Referer: https://zecdata.com/' \
+  -H 'Sec-Fetch-Dest: empty' \
+  -H 'Sec-Fetch-Mode: cors' \
+  -H 'Sec-Fetch-Site: same-site' \
+  -H 'Priority: u=0' \
+  --data-binary \
+  $'------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="name"\r\n\r\n<YOUR_NAME>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="email"\r\n\r\n<YOUR_EMAIL>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="contact"\r\n\r\n<YOUR_PHONE>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="profile"\r\n\r\nMERN Stack Developer\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="highest_degree"\r\n\r\nBTech\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="passing_year"\r\n\r\n2017\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="experience"\r\n\r\n9\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="resume"; filename="<YOUR_RESUME_FILENAME>"\r\nContent-Type: application/pdf\r\n\r\n<RESUME_FILE_CONTENT>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="comment"\r\n\r\n\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="current_ctc_in_lpa"\r\n\r\n<CURRENT_CTC_LPA>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="current_ctc_per_month"\r\n\r\n<CURRENT_MONTHLY>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="expected_ctc_in_lpa"\r\n\r\n<EXPECTED_CTC_LPA>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="notice_period_in_days"\r\n\r\nimmediate\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="current_location"\r\n\r\n<YOUR_LOCATION>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="ready_to_relocate_to_indore"\r\n\r\nno\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="linkedin"\r\n\r\n<YOUR_LINKEDIN_URL>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="pf"\r\n\r\nno\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c\r\nContent-Disposition: form-data; name="g-recaptcha-response"\r\n\r\n<YOUR_RECAPTCHA_TOKEN>\r\n------geckoformboundary168b9f87197d94ec9f1381996e57252c--\r\n'
