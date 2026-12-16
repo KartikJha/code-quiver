@@ -345,7 +345,121 @@ setup_ssh_keys() {
     echo "$S SSH setup complete \n"
 }
 
+setup_obs() {
+    local obs_config_dir="${HOME}/.config/obs-studio"
+    local scenes_dir="${obs_config_dir}/scenes"
+    local scene_json_source="${HOME}/Code/docs/stream_assets/obs_main_scene_26092025.json"
+    local scene_json_target="${scenes_dir}/main-scene.json"
+    local stream_keys_file="${obs_config_dir}/obs-stream-keys.env"
+    local stream_assets_dir="${HOME}/Code/docs/stream_assets"
+    local obs_assets_dir="${obs_config_dir}/stream_assets"
+
+    echo "$I Setting up OBS Studio... \n"
+
+    # Block 1: OBS Package Installation
+    if command -v obs > /dev/null 2>&1; then
+        echo "$S obs is already installed \n"
+    else
+        echo "$I Installing obs-studio and obs-plugins... \n"
+        sudo apt install -y obs-studio obs-plugins
+        if [ $? = 0 ]; then
+            echo "$S obs-studio and obs-plugins installed successfully \n"
+        else
+            echo "$F Failed to install obs-studio and obs-plugins :( \n"
+        fi
+    fi
+
+    # Block 2: Clone docs.git (stream_assets branch)
+    mkdir -p "${HOME}/Code"
+    if [ ! -d "${HOME}/Code/docs" ]; then
+        echo "$I Cloning docs.git (stream_assets branch)... \n"
+        git clone -b stream_assets git@github.com:KartikJha/docs.git "${HOME}/Code/docs"
+        if [ $? = 0 ]; then
+            echo "$S docs.git cloned successfully \n"
+        else
+            echo "$F Failed to clone docs.git :( \n"
+            return 1
+        fi
+    else
+        echo "$I Updating existing docs.git clone... \n"
+        git -C "${HOME}/Code/docs" pull
+        if [ $? = 0 ]; then
+            echo "$S docs.git updated successfully \n"
+        else
+            echo "$F Failed to update docs.git :( \n"
+        fi
+    fi
+
+    # Block 3: Stage OBS Scene Collection
+    mkdir -p "$scenes_dir"
+    if [ ! -f "$scene_json_target" ]; then
+        echo "$I Staging OBS scene collection... \n"
+        cp "$scene_json_source" "$scene_json_target"
+        if [ $? = 0 ]; then
+            echo "$S Scene collection staged to $scene_json_target \n"
+        else
+            echo "$F Failed to copy scene collection JSON :( \n"
+        fi
+    else
+        echo "$S Scene collection already present at $scene_json_target, skipping \n"
+    fi
+
+    # Block 4: Expose Stream Assets
+    if [ -d "$stream_assets_dir" ]; then
+        echo "$I Setting up stream assets symlink... \n"
+        if [ ! -L "$obs_assets_dir" ] && [ ! -d "$obs_assets_dir" ]; then
+            ln -s "$stream_assets_dir" "$obs_assets_dir"
+            if [ $? = 0 ]; then
+                echo "$S Stream assets symlinked to $obs_assets_dir \n"
+            else
+                echo "$F Failed to symlink stream assets :( \n"
+            fi
+        else
+            echo "$S Stream assets already available at $obs_assets_dir \n"
+        fi
+    else
+        echo "$F Stream assets directory not found at $stream_assets_dir :( \n"
+    fi
+
+    # Block 5: Stream Keys Configuration
+    echo "$I Configuring stream keys... \n"
+
+    local write_keys=0
+    local youtube_key=""
+    local twitch_key=""
+
+    # If env vars are set, use them (overwrite)
+    if [ -n "${OBS_YOUTUBE_STREAM_KEY:-}" ] || [ -n "${OBS_TWITCH_STREAM_KEY:-}" ]; then
+        write_keys=1
+        youtube_key="${OBS_YOUTUBE_STREAM_KEY:-}"
+        twitch_key="${OBS_TWITCH_STREAM_KEY:-}"
+    elif [ ! -f "$stream_keys_file" ]; then
+        # No env vars and no existing secrets file — prompt interactively
+        write_keys=1
+        read -p "Enter YouTube stream key (leave blank to skip): " youtube_key
+        read -p "Enter Twitch stream key (leave blank to skip): " twitch_key
+    else
+        echo "$S Stream keys file already exists at $stream_keys_file, skipping \n"
+    fi
+
+    if [ "$write_keys" = 1 ]; then
+        {
+            echo "OBS_YOUTUBE_STREAM_KEY=\"${youtube_key}\""
+            echo "OBS_TWITCH_STREAM_KEY=\"${twitch_key}\""
+        } > "$stream_keys_file"
+        chmod 600 "$stream_keys_file"
+        if [ $? = 0 ]; then
+            echo "$S Stream keys written to $stream_keys_file (chmod 600) \n"
+        else
+            echo "$F Failed to write stream keys :( \n"
+        fi
+    fi
+
+    echo "$S OBS setup complete \n"
+}
+
 setup_ssh_keys
+setup_obs
 
 
 
