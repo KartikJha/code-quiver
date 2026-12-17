@@ -1,0 +1,597 @@
+================================================================================
+KEY LEARNINGS - Go Competitive Programming Template
+================================================================================
+
+Date: 2026-12-17
+Project: go/compcoding
+Module: github.com/KartikJha/code-quiver/go/compcoding
+
+================================================================================
+1. GENERIC READINPUT FUNCTION
+================================================================================
+
+Pattern used to decouple input parsing from problem solving across multiple
+competitive programming problems.
+
+Signature:
+    func ReadInput[T any, R any](parseInput func(string) T, solve func(T) R)
+
+How it works:
+    - Reads number of test cases from stdin
+    - For each test case: read raw string -> parseInput -> solve -> print result
+    - Type parameters T (parsed input type) and R (result type) are inferred
+      at compile time from the function arguments passed to ReadInput
+    - No runtime type lookup or reflection involved (Go generics use
+      monomorphization)
+
+Usage example:
+    programs.ReadInput(guidetocp.ParseSubsetsInput, guidetocp.SolveSubsets)
+    programs.ReadInput(guidetocp.ParsePermutationsInput, guidetocp.SolvePermutations)
+
+Benefits:
+    - Reusable across any problem with different input/output types
+    - Single place for input loop, error handling, and output formatting
+    - Parser and solver are independent, testable functions
+
+================================================================================
+2. GO GENERICS (Go 1.18+)
+================================================================================
+
+- Type parameters are decided at COMPILE time, not runtime
+- Compiler infers concrete types from function call arguments
+- Generates specialized machine code for each concrete type (monomorphization)
+- Syntax: func Name[T any, R any](param func(string) T, ...)
+
+Example:
+    func ReadInput[T any, R any](parseInput func(string) T, solve func(T) R)
+    // T = []int, R = [][]int  (inferred at compile time)
+
+================================================================================
+3. PACKAGE ORGANIZATION
+================================================================================
+
+- All files in one directory must share the same package name
+- Cannot mix package main and package programs in same directory
+- Solution: separate standalone binaries into cmd/<name>/ subdirectories
+  each with package main and its own main() function
+
+Directory structure:
+    compcoding/
+        main.go                      -> package main (entry point)
+        programs/
+            common.go                -> package programs (shared library)
+            guidetocp/
+                GenSubsets.go        -> package guidetocp
+                GenPermutations.go   -> package guidetocp
+        cmd/long_words/
+        cmd/number_spiral/
+        cmd/watermelon/
+
+================================================================================
+4. BACKTRACKING (Subsets & Permutations)
+================================================================================
+
+GenSubsets:
+    - Recursive include/exclude pattern for each element
+    - mode "e" = exclude current element, mode "i" = include current element
+    - Must RETURN result_set from recursive calls to accumulate results
+    - Bug fix: original code ignored return values from recursive calls
+
+GenPermutations:
+    - Backtracking with used[] boolean array to track selected elements
+    - Build permutation incrementally, then backtrack
+    - curr = curr[:len(curr)-1] removes last element (pop)
+    - used[i] = false allows element to be reused in different position
+    - Base case: len(curr) == len(nums) -> save copy of curr
+
+Critical backtracking pattern:
+    1. Choose: curr = append(curr, nums[i]); used[i] = true
+    2. Explore: backtrack(curr, used)
+    3. Unchoose: curr = curr[:len(curr)-1]; used[i] = false
+
+================================================================================
+5. SLICE INTERNALS
+================================================================================
+
+- A slice is a descriptor: pointer to underlying array, length, capacity
+- append() may allocate new underlying array if capacity exceeded
+- curr[:len(curr)-1] creates a new slice header sharing the same backing array
+  but with reduced length — does NOT modify the underlying array contents
+- Always make a copy when saving slice results (e.g., perm := make([]int, len(curr)); copy(perm, curr))
+  otherwise all entries in result point to the same backing array
+
+================================================================================
+6. ERROR HANDLING
+================================================================================
+
+- Go does not have exceptions; errors are returned as values
+- Check err immediately after function calls that can fail
+- Use strconv.Atoi() for string-to-int conversion, check error
+- Use scanner.Scan() to check if input reading succeeded
+
+Example:
+    testCases, err := strconv.Atoi(scanner.Text())
+    if err != nil {
+        fmt.Printf("Invalid number of test cases: %v\n", err)
+        return
+    }
+
+================================================================================
+7. INPUT READING
+================================================================================
+
+- bufio.NewScanner(os.Stdin) reads line by line
+- scanner.Scan() advances to next token/line, returns false on EOF/error
+- scanner.Text() returns the current token as string
+- bufio.NewReader(os.Stdin).ReadString('\n') reads until delimiter
+
+================================================================================
+8. COMMON PITFALLS ENCOUNTERED
+================================================================================
+
+1. Mixed package names in one directory -> split into subdirectories
+2. Ignoring return values from recursive functions -> must assign result
+3. Forgetting to copy slices before saving -> all results reference same array
+4. Empty return statement (return without value) in non-void function
+5. Syntax errors from incomplete/pseudocode files (GenPermutations.go, long_words.go)
+6. Unused imports -> remove or use _ for blank identifier
+7. Redeclared functions in same package main -> separate into subdirectories
+
+================================================================================
+9. HOW TO ADD A NEW PROBLEM
+================================================================================
+
+Step 1: Create parser function
+    func ParseMyInput(s string) MyType {
+        // parse string into MyType
+    }
+
+Step 2: Create solver function
+    func SolveMyProblem(input MyType) ResultType {
+        // solve and return result
+    }
+
+Step 3: Call ReadInput in main.go
+    programs.ReadInput(ParseMyInput, SolveMyProblem)
+
+Step 4: Export parser and solver (capital first letter) if in another package
+
+================================================================================
+10. N-QUEENS BACKTRACKING
+================================================================================
+
+Problem: Count the number of valid ways to place N queens on an NxN chessboard
+such that no two queens attack each other.
+
+Solution: Backtracking with three boolean trackers:
+    - cols[]      : size n, tracks occupied columns
+    - diag1[]     : size 2n-1, tracks row+col diagonals (top-left to bottom-right)
+    - diag2[]     : size 2n-1, tracks row-col+(n-1) diagonals (top-right to bottom-left)
+
+Why diag arrays are size 2n-1, not n:
+    For row+col, possible values range from 0 to (n-1)+(n-1) = 2n-2.
+    That's 2n-1 unique values. Example N=3:
+        Row\Col  0   1   2
+          0      0   1   2
+          1      1   2   3
+          2      2   3   4
+        Unique sums: 0,1,2,3,4 → 5 values = 2*3-1
+    There are only n cells on the MAIN diagonal, but 2n-1 diagonals TOTAL.
+    Shorter corner diagonals must also be tracked.
+
+Backtracking pattern:
+    1. Choose: mark col, diag1, diag2 as used; recurse to next row
+    2. Base case: row == n → increment count
+    3. Unchoose: unmark col, diag1, diag2 (backtrack)
+
+Implementation:
+    func CountNQueens(n int) int {
+        cols := make([]bool, n)
+        diag1 := make([]bool, 2*n-1)
+        diag2 := make([]bool, 2*n-1)
+        count := 0
+        var place func(row int)
+        place = func(row int) {
+            if row == n { count++; return }
+            for col := 0; col < n; col++ {
+                if cols[col] || diag1[row+col] || diag2[row-col+n-1] { continue }
+                cols[col] = true; diag1[row+col] = true; diag2[row-col+n-1] = true
+                place(row + 1)
+                cols[col] = false; diag1[row+col] = false; diag2[row-col+n-1] = false
+            }
+        }
+        place(0)
+        return count
+    }
+
+Verified results:
+    N=1 → 1, N=2 → 0, N=3 → 0, N=4 → 2, N=5 → 10, N=8 → 92
+
+================================================================================
+11. READING FILES IN GO
+================================================================================
+
+Method 1: os.ReadFile — read entire file at once (small files)
+    data, err := os.ReadFile("input.txt")
+    // data is []byte, convert to string with string(data)
+
+Method 2: bufio.Scanner — read line by line (large files, competitive programming)
+    file, err := os.Open("input.txt")
+    defer file.Close()
+    scanner := bufio.NewScanner(file)
+    for scanner.Scan() {
+        line := scanner.Text()
+        // process line
+    }
+    if err := scanner.Err(); err != nil { ... }
+
+Method 3: bufio.Reader — custom buffer size, ReadString(delimiter)
+    reader := bufio.NewReaderSize(file, 64*1024)
+    for {
+        line, err := reader.ReadString('\n')
+        if err == io.EOF { break }
+        // process line
+    }
+
+Method 4: file.Read — read exact byte count into buffer
+    buffer := make([]byte, 100)
+    n, err := file.Read(buffer)
+
+Comparison:
+    | Method          | Best for                    | Memory              |
+    |-----------------|-----------------------------|---------------------|
+    | os.ReadFile     | Small files, configs        | Loads entire file   |
+    | bufio.Scanner   | Line-by-line, CP problems   | One line at a time  |
+    | bufio.Reader    | Custom buffering, protocols | One chunk at a time |
+    | file.Read       | Binary files, exact bytes   | One chunk at a time |
+
+Important: Always defer file.Close() after os.Open().
+
+================================================================================
+12. RETURNING ERRORS FROM FUNCTIONS
+================================================================================
+
+Pattern 1: Value + Error (most common Go idiom)
+    func parseInput(s string) ([]int, error) {
+        if s == "" {
+            return nil, fmt.Errorf("empty input")
+        }
+        // ...
+        return nums, nil
+    }
+
+Pattern 2: Multiple named error returns
+    func process(s string) (parseErr, solveErr error) {
+        if s == "" { parseErr = fmt.Errorf("empty") }
+        // ...
+        return
+    }
+
+Pattern 3: errors.Join (Go 1.20+) — combine multiple errors into one
+    import "errors"
+    var errs []error
+    errs = append(errs, fmt.Errorf("error %d", i))
+    return errors.Join(errs...)
+
+Pattern 4: Custom MultiError type
+    type MultiError struct { Errors []error }
+    func (m *MultiError) Error() string { ... }
+    func (m *MultiError) Unwrap() []error { return m.Errors }
+
+Recommendation: Use Pattern 1 for parsers/solvers in ReadInput pipeline.
+    func ReadInput[T any, R any](parseInput func(string) (T, error),
+                                  solve func(T) (R, error)) {
+        parsed, err := parseInput(line)
+        if err != nil { ... }
+        result, err := solve(parsed)
+        if err != nil { ... }
+    }
+
+================================================================================
+10. TREES IN GO
+================================================================================
+
+Go has no built-in tree type. You define it with structs and pointers.
+
+Binary Tree Node:
+    type TreeNode struct {
+        Val   int
+        Left  *TreeNode
+        Right *TreeNode
+    }
+
+Binary Search Tree Insert (recursive):
+    func insert(root *TreeNode, val int) *TreeNode {
+        if root == nil {
+            return &TreeNode{Val: val}
+        }
+        if val < root.Val {
+            root.Left = insert(root.Left, val)
+        } else {
+            root.Right = insert(root.Right, val)
+        }
+        return root
+    }
+
+Tree Traversals:
+
+    // In-Order: Left → Root → Right (gives sorted order for BST)
+    func inOrder(root *TreeNode) {
+        if root == nil { return }
+        inOrder(root.Left)
+        fmt.Println(root.Val)
+        inOrder(root.Right)
+    }
+
+    // Pre-Order: Root → Left → Right
+    func preOrder(root *TreeNode) {
+        if root == nil { return }
+        fmt.Println(root.Val)
+        preOrder(root.Left)
+        preOrder(root.Right)
+    }
+
+    // Post-Order: Left → Right → Root
+    func postOrder(root *TreeNode) {
+        if root == nil { return }
+        postOrder(root.Left)
+        postOrder(root.Right)
+        fmt.Println(root.Val)
+    }
+
+    // Level-Order (BFS): uses a queue
+    func levelOrder(root *TreeNode) {
+        if root == nil { return }
+        queue := []*TreeNode{root}
+        for len(queue) > 0 {
+            node := queue[0]
+            queue = queue[1:]
+            fmt.Println(node.Val)
+            if node.Left != nil  { queue = append(queue, node.Left) }
+            if node.Right != nil { queue = append(queue, node.Right) }
+        }
+    }
+
+Maximum Depth of Binary Tree:
+    func maxDepth(root *TreeNode) int {
+        if root == nil { return 0 }
+        leftDepth := maxDepth(root.Left)
+        rightDepth := maxDepth(root.Right)
+        if leftDepth > rightDepth {
+            return leftDepth + 1
+        }
+        return rightDepth + 1
+    }
+
+================================================================================
+11. COMPLETE WORKING EXAMPLES — ALL DATA STRUCTURES
+================================================================================
+
+--- MAPS ---
+package main
+
+import "fmt"
+
+func main() {
+    // Make a map
+    scores := make(map[string]int)
+    scores["Alice"] = 95
+    scores["Bob"] = 87
+    scores["Charlie"] = 92
+
+    // Map literal
+    ages := map[string]int{"Alice": 30, "Bob": 25}
+
+    // Read with existence check
+    age, ok := ages["Alice"]
+    if ok {
+        fmt.Printf("Alice is %d\n", age)
+    }
+
+    // Delete
+    delete(scores, "Bob")
+
+    // Iterate (random order)
+    for name, score := range scores {
+        fmt.Printf("%s: %d\n", name, score)
+    }
+
+    // Nil map: read OK, write PANICS
+    var nilMap map[string]int
+    _ = nilMap["x"]     // OK — returns 0
+    // nilMap["x"] = 1   // PANIC — assignment to entry in nil map
+}
+
+--- SETS (map[T]struct{}) ---
+package main
+
+import "fmt"
+
+func main() {
+    set := make(map[string]struct{})
+
+    // Add
+    set["apple"] = struct{}{}
+    set["banana"] = struct{}{}
+    set["apple"] = struct{}{}  // duplicate — ignored
+
+    // Membership
+    if _, ok := set["apple"]; ok {
+        fmt.Println("apple found")
+    }
+
+    // Remove
+    delete(set, "banana")
+
+    // Size
+    fmt.Println("size:", len(set))
+
+    // Union
+    a := map[string]struct{}{"x": {}, "y": {}}
+    b := map[string]struct{}{"y": {}, "z": {}}
+    union := make(map[string]struct{})
+    for k := range a { union[k] = struct{}{} }
+    for k := range b { union[k] = struct{}{} }
+    fmt.Println("union:", union)  // {x: {}, y: {}, z: {}}
+}
+
+--- QUEUE (slice-based) ---
+package main
+
+import "fmt"
+
+type Queue[T any] struct {
+    items []T
+}
+
+func NewQueue[T any]() *Queue[T] {
+    return &Queue[T]{}
+}
+
+func (q *Queue[T]) Enqueue(item T) {
+    q.items = append(q.items, item)
+}
+
+func (q *Queue[T]) Dequeue() (T, bool) {
+    if len(q.items) == 0 {
+        var zero T
+        return zero, false
+    }
+    item := q.items[0]
+    q.items = q.items[1:]
+    return item, true
+}
+
+func (q *Queue[T]) Len() int { return len(q.items) }
+
+func main() {
+    q := NewQueue[int]()
+    q.Enqueue(10)
+    q.Enqueue(20)
+    q.Enqueue(30)
+
+    for q.Len() > 0 {
+        val, _ := q.Dequeue()
+        fmt.Println(val)  // 10, 20, 30
+    }
+}
+
+--- HEAP (container/heap, min-heap) ---
+package main
+
+import (
+    "container/heap"
+    "fmt"
+)
+
+type IntHeap []int
+
+func (h IntHeap) Len() int           { return len(h) }
+func (h IntHeap) Less(i, j int) bool { return h[i] < h[j] }
+func (h IntHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
+
+func (h *IntHeap) Push(x any) {
+    *h = append(*h, x.(int))
+}
+
+func (h *IntHeap) Pop() any {
+    old := *h
+    n := len(old)
+    x := old[n-1]
+    *h = old[:n-1]
+    return x
+}
+
+func main() {
+    h := &IntHeap{}
+    heap.Init(h)
+
+    heap.Push(h, 5)
+    heap.Push(h, 1)
+    heap.Push(h, 3)
+    heap.Push(h, 2)
+    heap.Push(h, 4)
+
+    for h.Len() > 0 {
+        fmt.Printf("%d ", heap.Pop(h))  // 1 2 3 4 5
+    }
+    fmt.Println()
+}
+
+--- MAX-HEAP (flip Less) ---
+func (h IntHeap) Less(i, j int) bool { return h[i] > h[j] }
+
+--- TREES ---
+package main
+
+import "fmt"
+
+type TreeNode struct {
+    Val   int
+    Left  *TreeNode
+    Right *TreeNode
+}
+
+func insert(root *TreeNode, val int) *TreeNode {
+    if root == nil {
+        return &TreeNode{Val: val}
+    }
+    if val < root.Val {
+        root.Left = insert(root.Left, val)
+    } else {
+        root.Right = insert(root.Right, val)
+    }
+    return root
+}
+
+func inOrder(root *TreeNode) {
+    if root == nil { return }
+    inOrder(root.Left)
+    fmt.Print(root.Val, " ")
+    inOrder(root.Right)
+}
+
+func maxDepth(root *TreeNode) int {
+    if root == nil { return 0 }
+    left := maxDepth(root.Left)
+    right := maxDepth(root.Right)
+    if left > right { return left + 1 }
+    return right + 1
+}
+
+func main() {
+    var root *TreeNode
+    for _, v := range []int{5, 3, 7, 2, 4, 6, 8} {
+        root = insert(root, v)
+    }
+    fmt.Print("In-order: ")
+    inOrder(root)  // 2 3 4 5 6 7 8
+    fmt.Println()
+    fmt.Println("Max depth:", maxDepth(root))  // 3
+}
+
+================================================================================
+12. QUICK REFERENCE TABLE
+================================================================================
+
+| Structure | Go Type / Package | Key Operations | Avg Complexity |
+|-----------|-------------------|----------------|----------------|
+| Map       | map[K]V           | m[k], make, delete, len | O(1) |
+| Set       | map[T]struct{}    | add, contains, delete | O(1) |
+| Queue     | slice / container/list | Enqueue, Dequeue | O(1) amortized |
+| Heap      | container/heap    | Push, Pop, Init, Fix | O(log n) |
+| Tree      | struct with *TreeNode | insert, traversals | O(h) |
+
+================================================================================
+13. GO BUILD & TEST COMMANDS
+================================================================================
+
+    go build ./...          # Build all packages
+    go vet ./...            # Check for suspicious constructs
+    gofmt -w *.go           # Format Go source files
+    go run main.go          # Run the main program
+    go test ./...           # Run all tests
+
+================================================================================
+END OF FILE
+================================================================================
